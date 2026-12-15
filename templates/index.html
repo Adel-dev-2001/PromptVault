@@ -1,0 +1,325 @@
+{% extends "layout.html" %}
+
+{% block title %}Gallery | PromptVault{% endblock %}
+{% block meta_description %}Browse, search, and filter saved prompts paired with generated image files in PromptVault.{% endblock %}
+{% block meta_robots %}{% if q or selected_cat or show_fav or sort != 'newest' %}noindex, follow{% else %}index, follow{% endif %}{% endblock %}
+{% block canonical_url %}{% if not (q or selected_cat or show_fav or sort != 'newest') and pagination.page > 1 %}{{ url_for('index', page=pagination.page, _external=True) }}{% else %}{{ url_for('index', _external=True) }}{% endif %}{% endblock %}
+{% block extra_head %}
+{% if pagination.prev_url_abs %}
+    <link rel="prev" href="{{ pagination.prev_url_abs }}">
+{% endif %}
+{% if pagination.next_url_abs %}
+    <link rel="next" href="{{ pagination.next_url_abs }}">
+{% endif %}
+{% endblock %}
+
+{% block extra_schema %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "ImageGallery",
+  "name": "PromptVault Gallery",
+  "description": "Archive of generated images paired with their underlying prompt parameters.",
+  "numberOfItems": {{ pagination.total_items }}
+}
+</script>
+{% endblock %}
+
+{% block content %}
+<h1 class="sr-only">PromptVault Gallery</h1>
+
+<section class="metrics-banner" aria-label="Vault Statistics">
+    <div class="metric-pill">
+        <i class="fas fa-layer-group" aria-hidden="true"></i>
+        <span><strong>{{ stats.total }}</strong> Total Prompts</span>
+    </div>
+    <div class="metric-pill">
+        <i class="fas fa-tags" aria-hidden="true"></i>
+        <span><strong>{{ stats.categories }}</strong> Categories</span>
+    </div>
+    <div class="metric-pill">
+        <i class="fas fa-heart text-fav" aria-hidden="true"></i>
+        <span><strong>{{ stats.favorites }}</strong> Favorites</span>
+    </div>
+</section>
+
+<section class="toolbar" aria-label="Gallery Controls">
+    <form action="{{ url_for('index') }}" method="get" class="search-form" role="search" aria-label="Search prompt library">
+        <div class="search-box">
+            <i class="fas fa-search search-icon" aria-hidden="true"></i>
+            <input type="text"
+                   name="q"
+                   id="searchInput"
+                   dir="auto"
+                   placeholder="Search prompts or categories... (Press '/' to search)"
+                   data-placeholder-desktop="Search prompts or categories... (Press '/' to search)"
+                   data-placeholder-mobile="Search prompts..."
+                   value="{{ q }}"
+                   autocomplete="off"
+                   aria-label="Search prompts and categories">
+            {% if q %}
+                <a href="{{ url_for('index', category=selected_cat, favorites=show_fav, sort=sort) }}"
+                   class="search-clear-btn"
+                   title="Clear search query"
+                   aria-label="Clear search">
+                    <i class="fas fa-times" aria-hidden="true"></i>
+                </a>
+            {% endif %}
+            {% if selected_cat %}
+                <input type="hidden" name="category" value="{{ selected_cat }}">
+            {% endif %}
+            {% if show_fav %}
+                <input type="hidden" name="favorites" value="{{ show_fav }}">
+            {% endif %}
+            {% if sort %}
+                <input type="hidden" name="sort" value="{{ sort }}">
+            {% endif %}
+        </div>
+    </form>
+
+    <div class="controls-row">
+        <nav class="filter-group" aria-label="Category filters">
+            <ul class="filter-list">
+                <li>
+                    <a href="{{ url_for('index', sort=sort, q=q) }}"
+                       class="filter-chip {% if not selected_cat and not show_fav %}active{% endif %}"
+                       {% if not selected_cat and not show_fav %}aria-current="true"{% endif %}>
+                        All
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('index', favorites='1', sort=sort, q=q) }}"
+                       class="filter-chip fav-chip {% if show_fav %}active{% endif %}"
+                       {% if show_fav %}aria-current="true"{% endif %}>
+                        <i class="fas fa-heart" aria-hidden="true"></i> Favorites
+                    </a>
+                </li>
+                {% for cat in categories %}
+                    <li>
+                        <a href="{{ url_for('index', category=cat.category, sort=sort, q=q) }}"
+                           class="filter-chip {% if selected_cat == cat.category %}active{% endif %}"
+                           dir="auto"
+                           {% if selected_cat == cat.category %}aria-current="true"{% endif %}>
+                            {{ cat.category }}
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </nav>
+
+        <div class="sort-group" role="group" aria-label="Sort order">
+            <a href="{{ url_for('index', sort='newest', category=selected_cat, favorites=show_fav, q=q) }}"
+               class="sort-btn {% if sort == 'newest' %}active{% endif %}"
+               {% if sort == 'newest' %}aria-current="true"{% endif %}>
+                <i class="fas fa-arrow-down" aria-hidden="true"></i> Newest
+            </a>
+            <a href="{{ url_for('index', sort='oldest', category=selected_cat, favorites=show_fav, q=q) }}"
+               class="sort-btn {% if sort == 'oldest' %}active{% endif %}"
+               {% if sort == 'oldest' %}aria-current="true"{% endif %}>
+                <i class="fas fa-arrow-up" aria-hidden="true"></i> Oldest
+            </a>
+        </div>
+    </div>
+</section>
+
+{% if prompts %}
+<div class="gallery" id="galleryGrid">
+    {% for p in prompts %}
+    <article class="card">
+        <div class="image-box">
+            <img src="{{ image_url(p) }}"
+                 alt="AI Prompt: {{ p.prompt_text | truncate(80) }}"
+                 loading="lazy">
+
+            <div class="card-overlay">
+                <button type="button"
+                        class="overlay-btn"
+                        title="View Details"
+                        aria-label="View prompt details"
+                        data-action="details"
+                        data-prompt-index="{{ loop.index0 }}">
+                    <i class="fas fa-expand-alt" aria-hidden="true"></i>
+                </button>
+
+                <button type="button"
+                        class="overlay-btn"
+                        title="Copy Prompt"
+                        aria-label="Copy prompt text"
+                        data-action="copy"
+                        data-prompt-index="{{ loop.index0 }}">
+                    <i class="fas fa-copy" aria-hidden="true"></i>
+                </button>
+
+                <a href="{{ prompt_items[loop.index0].downloadUrl }}"
+                   class="overlay-btn"
+                   title="Download Original"
+                   aria-label="Download image">
+                    <i class="fas fa-download" aria-hidden="true"></i>
+                </a>
+
+                <a href="{{ url_for('edit', id=p.id) }}"
+                   class="overlay-btn"
+                   title="Edit Prompt"
+                   aria-label="Edit prompt">
+                    <i class="fas fa-pen" aria-hidden="true"></i>
+                </a>
+
+                <form action="{{ url_for('delete', id=p.id) }}"
+                      method="post"
+                      class="inline-form js-confirm-form"
+                      data-confirm="Are you sure you want to delete this prompt and its artwork?">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit"
+                            class="overlay-btn danger"
+                            title="Delete Prompt"
+                            aria-label="Delete prompt entry">
+                        <i class="fas fa-trash" aria-hidden="true"></i>
+                    </button>
+                </form>
+            </div>
+
+            <form action="{{ url_for('favorite', id=p.id) }}" method="post" class="fav-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit"
+                        class="fav-btn {% if p.is_favorite %}is-fav{% endif %}"
+                        title="{{ 'Remove from favorites' if p.is_favorite else 'Mark as favorite' }}"
+                        aria-label="Toggle favorite">
+                    <i class="fas fa-heart" aria-hidden="true"></i>
+                </button>
+            </form>
+        </div>
+
+        <div class="card-content">
+            <div class="card-meta-header">
+                <span class="category-badge" dir="auto">{{ p.category }}</span>
+                <button type="button"
+                        class="btn-text-copy"
+                        title="Quick Copy"
+                        aria-label="Copy prompt"
+                        data-action="copy"
+                        data-prompt-index="{{ loop.index0 }}">
+                    <i class="fas fa-copy" aria-hidden="true"></i> Copy
+                </button>
+            </div>
+            <p class="prompt-text" dir="auto" title="{{ p.prompt_text }}">{{ p.prompt_text }}</p>
+            <div class="card-footer">
+                <span class="timestamp">
+                    <i class="fas fa-clock" aria-hidden="true"></i> {{ p.timestamp[:10] }}
+                </span>
+                <button type="button"
+                        class="card-view-link"
+                        data-action="details"
+                        data-prompt-index="{{ loop.index0 }}">
+                    Details <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
+    </article>
+    {% endfor %}
+</div>
+
+{% if pagination.total_pages > 1 %}
+<nav class="pagination" aria-label="Gallery pagination">
+    {% if pagination.prev_url %}
+        <a href="{{ pagination.prev_url }}" class="page-btn" rel="prev">
+            <i class="fas fa-chevron-left" aria-hidden="true"></i> Previous
+        </a>
+    {% else %}
+        <span class="page-btn disabled" aria-disabled="true">
+            <i class="fas fa-chevron-left" aria-hidden="true"></i> Previous
+        </span>
+    {% endif %}
+
+    <ol class="page-numbers">
+        {% for item in pagination.pages %}
+            {% if item.number is none %}
+                <li class="page-ellipsis" aria-hidden="true">&hellip;</li>
+            {% elif item.current %}
+                <li>
+                    <a href="{{ item.url }}" class="page-num active" aria-current="page">{{ item.number }}</a>
+                </li>
+            {% else %}
+                <li>
+                    <a href="{{ item.url }}" class="page-num">{{ item.number }}</a>
+                </li>
+            {% endif %}
+        {% endfor %}
+    </ol>
+
+    {% if pagination.next_url %}
+        <a href="{{ pagination.next_url }}" class="page-btn" rel="next">
+            Next <i class="fas fa-chevron-right" aria-hidden="true"></i>
+        </a>
+    {% else %}
+        <span class="page-btn disabled" aria-disabled="true">
+            Next <i class="fas fa-chevron-right" aria-hidden="true"></i>
+        </span>
+    {% endif %}
+</nav>
+{% endif %}
+
+<div id="detailsModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+        <button type="button" class="modal-close" id="modalCloseBtn" aria-label="Close modal">
+            <i class="fas fa-times" aria-hidden="true"></i>
+        </button>
+        <div class="modal-grid">
+            <div class="modal-image-col">
+                <img id="modalImage" src="" alt="Selected artwork">
+            </div>
+            <div class="modal-info-col">
+                <span id="modalCategory" class="category-badge" dir="auto"></span>
+                <h2 id="modalTitle" class="modal-heading">Prompt Specification</h2>
+                <div class="modal-prompt-box">
+                    <p id="modalPromptText" dir="auto"></p>
+                </div>
+                <div class="modal-details-meta">
+                    <span id="modalDate" class="timestamp"><i class="fas fa-calendar-alt" aria-hidden="true"></i> <span id="modalDateText"></span></span>
+                    <span id="modalCharCount" class="timestamp"><i class="fas fa-keyboard" aria-hidden="true"></i> <span id="modalCharCountText"></span></span>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-primary" id="modalCopyBtn">
+                        <i class="fas fa-copy" aria-hidden="true"></i> Copy Prompt
+                    </button>
+                    <a href="#" class="btn btn-ghost" id="modalDownloadBtn" download>
+                        <i class="fas fa-download" aria-hidden="true"></i> Download
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="application/json" id="promptDataset">{{ prompt_items | tojson }}</script>
+
+{% else %}
+<div class="empty-state" role="status">
+    <div class="empty-icon"><i class="fas fa-images" aria-hidden="true"></i></div>
+    <h2>No prompts found</h2>
+    <p>
+        {% if q %}
+            No results matching query "<strong>{{ q }}</strong>".
+        {% elif selected_cat %}
+            No prompts found in category "<strong>{{ selected_cat }}</strong>" yet.
+        {% elif show_fav %}
+            You have not favorited any prompts yet.
+        {% else %}
+            Your prompt vault is empty. Start archiving your creative prompts!
+        {% endif %}
+    </p>
+    <div class="empty-state-actions">
+        {% if q or selected_cat or show_fav %}
+            <a href="{{ url_for('index') }}" class="btn btn-ghost"><i class="fas fa-times" aria-hidden="true"></i> Reset Filters</a>
+        {% endif %}
+        <a href="{{ url_for('add') }}" class="btn btn-primary"><i class="fas fa-plus" aria-hidden="true"></i> Add First Prompt</a>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_scripts %}
+{% if prompts %}
+<script src="{{ asset_url('js/gallery.js') }}" defer></script>
+{% endif %}
+{% endblock %}
