@@ -10,14 +10,17 @@
     <meta name="author" content="Adel Mohamed">
     <meta name="robots" content="{% block meta_robots %}index, follow{% endblock %}">
     <meta name="theme-color" content="#080e1a">
-    <link rel="canonical" href="{% block canonical_url %}{{ request.base_url }}{% endblock %}">
+    {% set _canonical %}{% block canonical_url %}{{ request.base_url }}{% endblock %}{% endset %}
+    {% if self.meta_robots().strip() != 'noindex' %}
+    <link rel="canonical" href="{{ _canonical }}">
+    {% endif %}
     {% block extra_head %}{% endblock %}
 
     <meta property="og:site_name" content="PromptVault">
     <meta property="og:type" content="website">
     <meta property="og:title" content="{{ self.title() }}">
     <meta property="og:description" content="{{ self.meta_description() }}">
-    <meta property="og:url" content="{{ self.canonical_url() }}">
+    <meta property="og:url" content="{{ _canonical }}">
     <meta property="og:image" content="{{ url_for('static', filename='og-card.png', _external=True) }}">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -40,7 +43,8 @@
       "operatingSystem": "All",
       "author": {
         "@type": "Person",
-        "name": "Adel Mohamed"
+        "name": "Adel Mohamed",
+        "url": "https://github.com/Adel-dev-2001"
       },
       "offers": {
         "@type": "Offer",
@@ -128,7 +132,7 @@
 
     <footer>
         <div class="footer-content">
-            <p>&copy; 2026 PromptVault | CS50x Final Project</p>
+            <p>&copy; 2026 PromptVault</p>
             <p class="footer-subtitle">by Adel Mohamed</p>
         </div>
     </footer>

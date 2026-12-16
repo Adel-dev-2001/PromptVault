@@ -28,3 +28,9 @@ data/uploads/*
 Thumbs.db
 .vscode/
 .idea/
+
+# Lint, test, and coverage caches
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/

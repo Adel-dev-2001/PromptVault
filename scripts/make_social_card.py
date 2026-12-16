@@ -102,7 +102,7 @@ def make_social_card(output_path: Path) -> None:
     )
     draw.text(
         (text_x, badge_y + 148),
-        "Flask + SQLite + Pillow  |  CS50x Final Project",
+        "Flask  |  SQLite  |  Pillow",
         font=detail_font,
         fill=TEXT_MUTED,
     )

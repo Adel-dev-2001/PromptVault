@@ -1263,7 +1263,7 @@ input::placeholder, textarea::placeholder {
     font-family: 'Space Mono', monospace;
 }
 
-.academic-note-box {
+.note-box {
     background: rgba(15, 23, 42, 0.6);
     border: 1px solid rgba(59, 130, 246, 0.25);
     border-radius: var(--radius);
@@ -1271,7 +1271,7 @@ input::placeholder, textarea::placeholder {
     margin-top: 0.5rem;
 }
 
-.academic-text {
+.note-text {
     font-style: italic;
     font-size: 0.88rem;
     border-left: 3px solid var(--accent);

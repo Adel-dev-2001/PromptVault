@@ -881,6 +881,17 @@ class PromptVaultTests(unittest.TestCase):
         with self.client.get(media_url, headers={"If-None-Match": etag}) as revalidated:
             self.assertEqual(revalidated.status_code, 304)
 
+        auth_token = base64.b64encode(b":cache-pass").decode("ascii")
+        with patch.dict(self.module.app.config, {"APP_PASSWORD": "cache-pass"}):
+            with self.client.get(
+                media_url, headers={"Authorization": f"Basic {auth_token}"}
+            ) as private_media:
+                self.assertEqual(private_media.status_code, 200)
+                self.assertEqual(
+                    private_media.headers.get("Cache-Control"),
+                    "private, max-age=3600, must-revalidate",
+                )
+
     def test_prompt_xss_attribute_injection_prevented(self):
         payload = '" onfocus=alert(1) x=" <script>evil()</script> & \u0639\u0631\u0628\u064a'
         res = self.upload(prompt_text=payload, category="Examples")
@@ -944,7 +955,7 @@ class PromptVaultTests(unittest.TestCase):
         pages = [
             ("/", "Gallery | PromptVault", "index, follow"),
             ("/about", "About | PromptVault", "index, follow"),
-            ("/add", "Add prompt | PromptVault", "noindex, follow"),
+            ("/add", "Add Prompt | PromptVault", "noindex, follow"),
             ("/?q=test", "Gallery | PromptVault", "noindex, follow"),
             ("/?category=Examples", "Gallery | PromptVault", "noindex, follow"),
             ("/?sort=oldest", "Gallery | PromptVault", "noindex, follow"),
@@ -989,6 +1000,15 @@ class PromptVaultTests(unittest.TestCase):
         self.assertIn('aria-controls="mainNav"', gallery_html)
         self.assertIn('data-placeholder-mobile="Search prompts..."', gallery_html)
         self.assertIn('aria-current="true"', gallery_html)
+        self.assertIn('aria-pressed="false"', gallery_html)
+        self.assertNotIn('<img id="modalImage" src=""', gallery_html)
+
+        add_html = self.client.get("/add").get_data(as_text=True)
+        self.assertNotIn('<img id="preview" src=""', add_html)
+
+        row_id = self.module.db.execute("SELECT id FROM images")[0]["id"]
+        edit_html = self.client.get(f"/edit/{row_id}").get_data(as_text=True)
+        self.assertIn("<title>Edit Prompt | PromptVault</title>", edit_html)
 
         repo_dir = Path(__file__).resolve().parent
         main_js = (repo_dir / "static" / "js" / "main.js").read_text(encoding="utf-8")
@@ -1036,6 +1056,24 @@ class PromptVaultTests(unittest.TestCase):
         self.assertIn("&#39;", demo_js)
         self.assertEqual(err_html.count("styles.css"), 1)
         self.assertIn("<title>Page Not Found (404) | PromptVault</title>", err_html)
+        self.assertIn('<meta http-equiv="Content-Security-Policy"', demo_html)
+        self.assertIn('<meta http-equiv="Content-Security-Policy"', err_html)
+        self.assertIn('integrity="sha512-', err_html)
+        self.assertIn('<meta name="theme-color" content="#080e1a">', err_html)
+        self.assertNotIn('src=""', demo_html)
+        self.assertIn('dir="auto"', demo_js)
+        self.assertIn('aria-pressed="', demo_js)
+        self.assertNotIn("CS50x", demo_html)
+        self.assertNotIn("CS50x", err_html)
+
+        manifest = json.loads((repo_dir / "static" / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["start_url"], "../")
+        self.assertEqual(manifest["scope"], "../")
+        self.assertEqual(manifest["theme_color"], "#080e1a")
+
+        license_text = (repo_dir / "LICENSE").read_text(encoding="utf-8")
+        self.assertIn("Copyright (c) 2026 Adel Mohamed", license_text)
+        self.assertNotIn("Salah", license_text)
 
         css_text = (repo_dir / "static" / "styles.css").read_text(encoding="utf-8")
         self.assertRegex(css_text, r"\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}")
@@ -1070,6 +1108,8 @@ class PromptVaultTests(unittest.TestCase):
         self.assertIn("application/ld+json", body)
         self.assertIn('"@type": "WebApplication"', body)
         self.assertIn('"@type": "ImageGallery"', body)
+        self.assertIn('"name": "Adel Mohamed"', body)
+        self.assertIn('"url": "https://github.com/Adel-dev-2001"', body)
 
     def test_custom_error_pages(self):
         repo_dir = Path(__file__).resolve().parent
@@ -1093,6 +1133,7 @@ class PromptVaultTests(unittest.TestCase):
         self.assertIn("<h1>404 - Page Not Found</h1>", body_404)
         self.assertIn("fa-ghost", body_404)
         self.assertIn("Return to Gallery", body_404)
+        self.assertNotIn('<link rel="canonical"', body_404)
 
         res_405 = self.client.get("/delete/1")
         self.assertEqual(res_405.status_code, 405)
@@ -1133,6 +1174,7 @@ class PromptVaultTests(unittest.TestCase):
         self.assertIn("<h1>500 - Internal Server Error</h1>", body_500)
         self.assertIn("fa-server", body_500)
         self.assertIn("Return to Gallery", body_500)
+        self.assertNotIn('<link rel="canonical"', body_500)
 
     def test_production_requires_non_placeholder_secret_key(self):
         repo_dir = Path(__file__).resolve().parent

@@ -58,7 +58,7 @@ KNOWN_PLACEHOLDER_SECRETS = {
     "secret",
 }
 # Update this date when templates/about.html changes.
-ABOUT_LASTMOD = "2026-11-24"
+ABOUT_LASTMOD = "2026-12-16"
 FORM_ENDPOINTS = frozenset({"index", "add", "edit"})
 PUBLIC_ENDPOINTS = frozenset({"robots_txt", "static"})
 
@@ -132,6 +132,13 @@ if os.environ.get("TRUST_PROXY") == "1":
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
 
+def _configured_app_password() -> str:
+    expected = app.config.get("APP_PASSWORD")
+    if expected is None:
+        expected = os.environ.get("APP_PASSWORD", "")
+    return expected
+
+
 @app.before_request
 def require_app_password():
     """Require Basic auth on all non-public routes when APP_PASSWORD is set.
@@ -140,9 +147,7 @@ def require_app_password():
     outside static/ and are served via /media/, so they require authentication.
     Only the Basic auth password is verified; the username is ignored.
     """
-    expected = app.config.get("APP_PASSWORD")
-    if expected is None:
-        expected = os.environ.get("APP_PASSWORD", "")
+    expected = _configured_app_password()
     if not expected:
         return None
     if request.endpoint in PUBLIC_ENDPOINTS:
@@ -395,7 +400,8 @@ def security_headers(response):
     response.headers["Content-Security-Policy"] = "; ".join(csp_directives)
 
     if request.endpoint == "media_file" and response.status_code == 200:
-        response.headers["Cache-Control"] = "public, max-age=3600, must-revalidate"
+        visibility = "private" if _configured_app_password() else "public"
+        response.headers["Cache-Control"] = f"{visibility}, max-age=3600, must-revalidate"
     elif request.endpoint == "static" and response.status_code == 200:
         if "v" in request.args:
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"

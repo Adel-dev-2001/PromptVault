@@ -3,9 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; script-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self';">
     <title>Gallery Demo | PromptVault</title>
 
-    <meta name="description" content="Browser demo of PromptVault using localStorage for storing prompt text alongside uploaded image files.">
+    <meta name="description" content="Browser demo of PromptVault using localStorage for storing prompt text alongside selected image files.">
     <meta name="author" content="Adel Mohamed">
     <meta name="robots" content="index, follow">
     <meta name="theme-color" content="#080e1a">
@@ -14,7 +15,7 @@
     <meta property="og:site_name" content="PromptVault">
     <meta property="og:type" content="website">
     <meta property="og:title" content="Gallery Demo | PromptVault">
-    <meta property="og:description" content="Browser demo of PromptVault using localStorage for storing prompt text alongside uploaded image files.">
+    <meta property="og:description" content="Browser demo of PromptVault using localStorage for storing prompt text alongside selected image files.">
     <meta property="og:url" content="https://adel-dev-2001.github.io/PromptVault/">
     <meta property="og:image" content="https://adel-dev-2001.github.io/PromptVault/static/og-card.png">
     <meta property="og:image:width" content="1200">
@@ -23,7 +24,7 @@
 
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Gallery Demo | PromptVault">
-    <meta name="twitter:description" content="Browser demo of PromptVault using localStorage for storing prompt text alongside uploaded image files.">
+    <meta name="twitter:description" content="Browser demo of PromptVault using localStorage for storing prompt text alongside selected image files.">
     <meta name="twitter:image" content="https://adel-dev-2001.github.io/PromptVault/static/og-card.png">
     <meta name="twitter:image:alt" content="PromptVault prompt library and image asset archive preview">
 
@@ -199,7 +200,7 @@
                 <div class="form-header">
                     <div class="form-icon"><i class="fas fa-cloud-upload-alt" aria-hidden="true"></i></div>
                     <h2>Add New Prompt</h2>
-                    <p>Upload an image file and save the prompt text used to generate it.</p>
+                    <p>Select an image file and save it with the prompt text in this browser.</p>
                 </div>
 
                 <form id="addPromptForm">
@@ -212,13 +213,13 @@
                                    id="image_file"
                                    accept="image/png,image/jpeg,image/gif,image/webp"
                                    required
-                                   aria-label="Upload artwork file">
+                                   aria-label="Select artwork file">
                             <div class="file-drop-label" id="dropLabel">
                                 <i class="fas fa-upload" aria-hidden="true"></i>
                                 <span id="fileLabel">Click to browse or drag an image here</span>
                                 <small>Supported formats: PNG, JPG, JPEG, GIF, WEBP (Max 10 MB, up to 20 MP)</small>
                             </div>
-                            <img id="preview" src="" alt="Selected image preview" hidden>
+                            <img id="preview" alt="Selected image preview" hidden>
                         </div>
                     </div>
 
@@ -279,7 +280,7 @@
                 </div>
 
                 <div class="edit-preview">
-                    <img id="editPreviewImg" src="" alt="Preview of current artwork">
+                    <img id="editPreviewImg" alt="Preview of current artwork">
                 </div>
 
                 <form id="editPromptForm">
@@ -333,7 +334,7 @@
                     <section class="about-section">
                         <h3><i class="fas fa-bullseye" aria-hidden="true"></i> About this project</h3>
                         <p>
-                            <strong>PromptVault</strong> was created as a CS50x Final Project by Adel Mohamed
+                            <strong>PromptVault</strong> was created by Adel Mohamed
                             to keep generated images paired with the prompts used to create them.
                             It organizes saved entries by category with search, favorites filtering,
                             clipboard copy, and image downloads.
@@ -382,7 +383,7 @@
                 </button>
                 <div class="modal-grid">
                     <div class="modal-image-col">
-                        <img id="modalImage" src="" alt="Selected artwork">
+                        <img id="modalImage" alt="Selected artwork">
                     </div>
                     <div class="modal-info-col">
                         <span id="modalCategory" class="category-badge" dir="auto"></span>
@@ -412,7 +413,7 @@
 
     <footer>
         <div class="footer-content">
-            <p>&copy; 2026 PromptVault | CS50x Final Project</p>
+            <p>&copy; 2026 PromptVault</p>
             <p class="footer-subtitle">by Adel Mohamed</p>
         </div>
     </footer>

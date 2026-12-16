@@ -109,7 +109,12 @@
             .replace(/\s+/g, "-")
             .replace(/[^a-z0-9_-]/g, "");
         const prefix = safeSlug || "prompt";
-        return prefix + "-" + item.id + ".png";
+        const match = String(item.image_path || "").match(
+            /^data:image\/(png|jpeg|jpg|gif|webp);base64,/i
+        );
+        const rawExt = match ? match[1].toLowerCase() : "png";
+        const ext = rawExt === "jpeg" ? "jpg" : rawExt;
+        return prefix + "-" + item.id + "." + ext;
     }
 
     function showFlash(message, category) {
@@ -166,7 +171,7 @@
         pendingUploadDataUrl = "";
         fileInput.value = "";
         fileLabel.textContent = "Click to browse or drag an image here";
-        preview.src = "";
+        preview.removeAttribute("src");
         preview.hidden = true;
         if (errorMessage) {
             showFlash(errorMessage, "error");
@@ -240,7 +245,7 @@
                 (isActive ? "active" : "") +
                 '" data-filter-type="category" data-category="' +
                 escapeHtml(cat) +
-                '"' +
+                '" dir="auto"' +
                 (isActive ? ' aria-current="true"' : "") +
                 ">" +
                 escapeHtml(cat) +
@@ -289,7 +294,9 @@
             (p.is_favorite ? "is-fav" : "") +
             '" title="' +
             escapeHtml(favTitle) +
-            '" aria-label="Toggle favorite" data-action="favorite" data-id="' +
+            '" aria-label="Toggle favorite" aria-pressed="' +
+            (p.is_favorite ? "true" : "false") +
+            '" data-action="favorite" data-id="' +
             p.id +
             '"><i class="fas fa-heart" aria-hidden="true"></i></button>' +
             "</div></div>" +
@@ -372,10 +379,12 @@
             emptyState.hidden = false;
             if (state.q) {
                 emptyStateText.innerHTML =
-                    'No results matching query "<strong>' + escapeHtml(state.q) + '</strong>".';
+                    'No results matching query "<strong dir="auto">' +
+                    escapeHtml(state.q) +
+                    '</strong>".';
             } else if (state.selectedCat) {
                 emptyStateText.innerHTML =
-                    'No prompts found in category "<strong>' +
+                    'No prompts found in category "<strong dir="auto">' +
                     escapeHtml(state.selectedCat) +
                     '</strong>" yet.';
             } else if (state.showFav) {
@@ -439,12 +448,12 @@
         if (!file) return;
         if (!ALLOWED_TYPES.includes(file.type)) {
             resetUploadSelection(
-                "Invalid file type. Please upload an image (png, jpg, jpeg, gif, webp)."
+                "Invalid file type. Please select an image (png, jpg, jpeg, gif, webp)."
             );
             return;
         }
         if (file.size > MAX_FILE_BYTES) {
-            resetUploadSelection("Upload too large. The file must not exceed 10 MB.");
+            resetUploadSelection("File too large. The image must not exceed 10 MB.");
             return;
         }
 
@@ -467,7 +476,7 @@
                 preview.hidden = false;
             };
             img.onerror = function () {
-                resetUploadSelection("Please upload a valid image file.");
+                resetUploadSelection("Please select a valid image file.");
             };
             img.src = dataUrl;
         };

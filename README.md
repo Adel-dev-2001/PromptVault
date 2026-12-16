@@ -2,11 +2,11 @@
 
 [![CI](https://github.com/Adel-dev-2001/PromptVault/actions/workflows/ci.yml/badge.svg)](https://github.com/Adel-dev-2001/PromptVault/actions/workflows/ci.yml)
 
-PromptVault is a small Flask and SQLite web app for keeping generated images paired with the prompts, negative prompts, and settings used to produce them. Built by Adel Mohamed as a CS50x final project, it is meant as a single-user local tool and does not generate images, call external AI APIs, or manage multi-user accounts.
+PromptVault is a small Flask and SQLite web app for keeping generated images paired with the prompts, negative prompts, and settings used to produce them. Built by Adel Mohamed, it is meant as a single-user local tool and does not generate images, call external AI APIs, or manage multi-user accounts.
 
 Links: [Static browser demo (GitHub Pages)](https://adel-dev-2001.github.io/PromptVault/) | [Video walkthrough](https://youtu.be/-prDHVKBQtc)
 
-Note on the hosted demo: GitHub Pages serves only the static version in [index.html](index.html) and [static/js/demo.js](static/js/demo.js), which saves items in browser `localStorage` with no backend. Everything below describes the Flask server in [app.py](app.py).
+Note on the hosted demo: GitHub Pages serves only the static version in [index.html](index.html) and [static/js/demo.js](static/js/demo.js), which saves items in browser `localStorage` under `promptvault_vault_items` (clearing legacy `promptvault_items_v1`) with no backend. Everything below describes the Flask server in [app.py](app.py).
 
 ## Features
 
@@ -38,6 +38,7 @@ Note on the hosted demo: GitHub Pages serves only the static version in [index.h
 - `test_app.py`: Automated `unittest` suite
 - `Dockerfile`, `docker-compose.yml`, `Procfile`: Container and deployment config
 - `requirements.txt`, `requirements-dev.txt`, `pyproject.toml`: Pinned dependencies and Ruff settings
+- `.github/`: CI workflow (`ci.yml`) and Dependabot config
 - `SECURITY.md`: Security policy and vulnerability reporting
 
 ## Quick start
@@ -134,7 +135,7 @@ What is protected:
 - Setting `APP_PASSWORD` requires HTTP Basic authentication (`hmac.compare_digest`, username ignored) on every route except an explicit allow-list (`robots_txt` and `static`). Because uploads live outside `static/` in `data/uploads/` behind `/media/` and `/download/`, uploaded files require credentials by default and cannot be reached through `/static/` path tricks.
 - Uploads are capped at 10 MB, limited to `png`, `jpg`, `jpeg`, `gif`, and `webp`, verified for matching binary format via Pillow, checked against a 20,000,000-pixel per-frame limit (including animated GIF/WebP frames), and saved with `secure_filename`.
 - Category names are NFC-normalized, collapse runs of ASCII spaces, and allow only 1-30 characters from Unicode letters (`L*`), combining marks (`M*`), digits (`N*`), space, `-`, `_`, ZWNJ (`U+200C`), and ZWJ (`U+200D`), rejecting other control/format characters and strings without letters or digits. `/media/<path>` and `/download/<path>` reject null bytes, backslashes, percent signs, and empty/`.`/`..` segments, and check `os.path.commonpath` against `UPLOAD_FOLDER`.
-- SQL queries bind user input as parameters (`?`), `LIKE` search escapes `%`, `_`, and `\`, Jinja autoescaping handles HTML/attribute output, and responses set `Content-Security-Policy` (`script-src 'self'`, `img-src 'self' data: blob:`, no `'unsafe-inline'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy`, and `Strict-Transport-Security` over HTTPS (with `ProxyFix` when `TRUST_PROXY=1`). `/favorite/<id>` redirects only to same-origin referrers.
+- SQL queries bind user input as parameters (`?`), `LIKE` search escapes `%`, `_`, and `\`, Jinja autoescaping handles HTML/attribute output, and responses set `Content-Security-Policy` (`script-src 'self'`, `img-src 'self' data: blob:`, no `'unsafe-inline'`, with `style-src` and `font-src` allowing `fonts.googleapis.com`, `fonts.gstatic.com`, and `cdnjs.cloudflare.com`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy`, and `Strict-Transport-Security` over HTTPS (with `ProxyFix` when `TRUST_PROXY=1`). When `APP_PASSWORD` is enabled, `/media/` responses send `Cache-Control: private, max-age=3600, must-revalidate` instead of `public`. `/favorite/<id>` redirects only to same-origin referrers.
 
 What is not protected:
 
@@ -148,7 +149,11 @@ Do not expose this server directly to the internet without `APP_PASSWORD` set an
 
 - Running multiple Gunicorn workers (`--workers=4`) against SQLite relies on SQLite file locking and suits single-user or light usage rather than concurrent write-heavy traffic.
 - Animated GIF and WebP uploads check the 20,000,000-pixel ceiling per individual frame within the 10 MB request cap rather than summing pixels across all frames.
-- The GitHub Pages static demo (`index.html`) stores entries only in browser `localStorage`, renders all entries on one page without pagination, and cannot perform server-side Pillow verification.
+- The GitHub Pages static demo (`index.html`) stores entries only in browser `localStorage` (`promptvault_vault_items`), renders all entries on one page without pagination, and cannot perform server-side Pillow verification.
+
+## Development Disclosure
+
+PromptVault was designed, tested, and reviewed by Adel Mohamed, using AI coding assistants extensively for implementation, refactoring, tests, and documentation. Every release is verified through `ruff check`, `ruff format --check`, `pip-audit`, the automated `unittest` suite (Ubuntu and Windows, Python 3.11-3.13), Docker image build and runtime smoke checks, and manual testing.
 
 ## License
 

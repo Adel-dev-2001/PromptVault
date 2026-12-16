@@ -183,7 +183,8 @@
                 <button type="submit"
                         class="fav-btn {% if p.is_favorite %}is-fav{% endif %}"
                         title="{{ 'Remove from favorites' if p.is_favorite else 'Mark as favorite' }}"
-                        aria-label="Toggle favorite">
+                        aria-label="Toggle favorite"
+                        aria-pressed="{{ 'true' if p.is_favorite else 'false' }}">
                     <i class="fas fa-heart" aria-hidden="true"></i>
                 </button>
             </form>
@@ -265,7 +266,7 @@
         </button>
         <div class="modal-grid">
             <div class="modal-image-col">
-                <img id="modalImage" src="" alt="Selected artwork">
+                <img id="modalImage" alt="Selected artwork">
             </div>
             <div class="modal-info-col">
                 <span id="modalCategory" class="category-badge" dir="auto"></span>
@@ -298,13 +299,13 @@
     <h2>No prompts found</h2>
     <p>
         {% if q %}
-            No results matching query "<strong>{{ q }}</strong>".
+            No results matching query "<strong dir="auto">{{ q }}</strong>".
         {% elif selected_cat %}
-            No prompts found in category "<strong>{{ selected_cat }}</strong>" yet.
+            No prompts found in category "<strong dir="auto">{{ selected_cat }}</strong>" yet.
         {% elif show_fav %}
             You have not favorited any prompts yet.
         {% else %}
-            Your prompt vault is empty. Start archiving your creative prompts!
+            Your prompt vault is empty. Add a prompt to get started.
         {% endif %}
     </p>
     <div class="empty-state-actions">
