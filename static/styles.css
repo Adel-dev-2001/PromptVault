@@ -936,16 +936,6 @@ a.page-num:hover {
     background: rgba(255, 255, 255, 0.05);
 }
 
-.btn-danger {
-    background: var(--danger);
-    color: white;
-}
-
-.btn-danger:hover {
-    background: #dc2626;
-    box-shadow: 0 0 20px var(--danger-glow);
-}
-
 /* Form pages */
 .form-page {
     display: flex;

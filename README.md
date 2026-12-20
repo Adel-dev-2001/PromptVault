@@ -2,11 +2,23 @@
 
 [![CI](https://github.com/Adel-dev-2001/PromptVault/actions/workflows/ci.yml/badge.svg)](https://github.com/Adel-dev-2001/PromptVault/actions/workflows/ci.yml)
 
-PromptVault is a small Flask and SQLite web app for keeping generated images paired with the prompts, negative prompts, and settings used to produce them. Built by Adel Mohamed, it is meant as a single-user local tool and does not generate images, call external AI APIs, or manage multi-user accounts.
+PromptVault is a small Flask and SQLite web app for keeping generated images paired with the prompts, negative prompts, and settings used to produce them. Originally built by Adel Mohamed as a CS50x final project, it is meant as a single-user local tool and does not generate images, call external AI APIs, or manage multi-user accounts.
 
 Live demo: [Static browser demo (GitHub Pages)](https://adel-dev-2001.github.io/PromptVault/)
 
 Note on the hosted demo: GitHub Pages serves only the static version in [index.html](index.html) and [static/js/demo.js](static/js/demo.js), which saves items in browser `localStorage` under `promptvault_vault_items` (clearing legacy `promptvault_items_v1`) with no backend. Everything below describes the Flask server in [app.py](app.py).
+
+## Screenshots
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="docs/screenshots/gallery.jpg" alt="PromptVault gallery showing 8 saved prompts and images across categories" width="400"></td>
+    <td align="center"><img src="docs/screenshots/filter.jpg" alt="PromptVault gallery filtered by the Space category" width="400"></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2"><img src="docs/screenshots/edit.jpg" alt="PromptVault Edit Prompt page with artwork preview and character counter" width="400"></td>
+  </tr>
+</table>
 
 ## Features
 
@@ -39,6 +51,7 @@ Note on the hosted demo: GitHub Pages serves only the static version in [index.h
 - `Dockerfile`, `docker-compose.yml`, `Procfile`: Container and deployment config
 - `requirements.txt`, `requirements-dev.txt`, `pyproject.toml`: Pinned dependencies and Ruff settings
 - `.github/`: CI workflow (`ci.yml`) and Dependabot config
+- `docs/screenshots/`: Screenshots shown in this README
 - `SECURITY.md`: Security policy and vulnerability reporting
 
 ## Quick start

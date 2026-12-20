@@ -55,13 +55,11 @@
     const fileLabel = document.getElementById("fileLabel");
     const dropArea = document.getElementById("dropArea");
 
-    function escapeHtml(value) {
-        return String(value ?? "")
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;")
-            .replace(/'/g, "&#39;");
+    function createIcon(iconClass) {
+        const icon = document.createElement("i");
+        icon.className = "fas " + iconClass;
+        icon.setAttribute("aria-hidden", "true");
+        return icon;
     }
 
     function isSafeImageDataUrl(url) {
@@ -119,17 +117,14 @@
 
     function showFlash(message, category) {
         const kind = category === "error" ? "error" : "success";
-        const icon = kind === "success" ? "check-circle" : "exclamation-circle";
-        flashContainer.innerHTML =
-            '<div class="flash flash-' +
-            kind +
-            '" role="alert">' +
-            '<i class="fas fa-' +
-            icon +
-            '" aria-hidden="true"></i>' +
-            "<span>" +
-            escapeHtml(message) +
-            "</span></div>";
+        const iconClass = kind === "success" ? "fa-check-circle" : "fa-exclamation-circle";
+        const flashEl = document.createElement("div");
+        flashEl.className = "flash flash-" + kind;
+        flashEl.setAttribute("role", "alert");
+        const textEl = document.createElement("span");
+        textEl.textContent = String(message ?? "");
+        flashEl.append(createIcon(iconClass), textEl);
+        flashContainer.replaceChildren(flashEl);
         flashContainer.hidden = false;
         window.setTimeout(function () {
             flashContainer.hidden = true;
@@ -222,107 +217,195 @@
         window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    function renderFilterChips(categories) {
-        const allActive = !state.selectedCat && !state.showFav;
-        let html =
-            '<li><a href="#all" class="filter-chip ' +
-            (allActive ? "active" : "") +
-            '" data-filter-type="all"' +
-            (allActive ? ' aria-current="true"' : "") +
-            ">All</a></li>" +
-            '<li><a href="#favorites" class="filter-chip fav-chip ' +
-            (state.showFav ? "active" : "") +
-            '" data-filter-type="favorites"' +
-            (state.showFav ? ' aria-current="true"' : "") +
-            '><i class="fas fa-heart" aria-hidden="true"></i> Favorites</a></li>';
-
-        categories.forEach(function (cat) {
-            const isActive = state.selectedCat === cat && !state.showFav;
-            html +=
-                '<li><a href="#cat-' +
-                encodeURIComponent(cat) +
-                '" class="filter-chip ' +
-                (isActive ? "active" : "") +
-                '" data-filter-type="category" data-category="' +
-                escapeHtml(cat) +
-                '" dir="auto"' +
-                (isActive ? ' aria-current="true"' : "") +
-                ">" +
-                escapeHtml(cat) +
-                "</a></li>";
-        });
-        filterGroup.innerHTML = html;
+    function createFilterChipItem(label, href, filterType, isActive, extraClass, category, icon) {
+        const li = document.createElement("li");
+        const link = document.createElement("a");
+        link.href = href;
+        link.className = "filter-chip" + (extraClass ? " " + extraClass : "") + (isActive ? " active" : "");
+        link.dataset.filterType = filterType;
+        if (category !== null) {
+            link.dataset.category = category;
+            link.setAttribute("dir", "auto");
+        }
+        if (isActive) {
+            link.setAttribute("aria-current", "true");
+        }
+        if (icon) {
+            link.append(createIcon(icon), document.createTextNode(" "));
+        }
+        link.appendChild(document.createTextNode(label));
+        li.appendChild(link);
+        return li;
     }
 
-    function renderCardHtml(p) {
+    function renderFilterChips(categories) {
+        const fragment = document.createDocumentFragment();
+        const allActive = !state.selectedCat && !state.showFav;
+        fragment.appendChild(createFilterChipItem("All", "#all", "all", allActive, "", null, ""));
+        fragment.appendChild(
+            createFilterChipItem(
+                "Favorites",
+                "#favorites",
+                "favorites",
+                state.showFav,
+                "fav-chip",
+                null,
+                "fa-heart"
+            )
+        );
+        categories.forEach(function (cat) {
+            const isActive = state.selectedCat === cat && !state.showFav;
+            fragment.appendChild(
+                createFilterChipItem(
+                    cat,
+                    "#cat-" + encodeURIComponent(cat),
+                    "category",
+                    isActive,
+                    "",
+                    cat,
+                    ""
+                )
+            );
+        });
+        filterGroup.replaceChildren(fragment);
+    }
+
+    function createActionButton(className, title, ariaLabel, action, id, iconClass, textLabel) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = className;
+        if (title) btn.title = title;
+        if (ariaLabel) btn.setAttribute("aria-label", ariaLabel);
+        btn.dataset.action = action;
+        btn.dataset.id = String(id);
+        if (iconClass) btn.appendChild(createIcon(iconClass));
+        if (textLabel) btn.appendChild(document.createTextNode(textLabel));
+        return btn;
+    }
+
+    function createCardElement(p) {
         const shortAlt =
             p.prompt_text.length > 80 ? p.prompt_text.slice(0, 80) + "..." : p.prompt_text;
         const dateOnly = String(p.timestamp || "").slice(0, 10);
-        const safeSrc = escapeHtml(safeImageSrc(p.image_path));
-        const downloadName = escapeHtml(buildDownloadFilename(p));
+        const safeSrc = safeImageSrc(p.image_path);
+        const downloadName = buildDownloadFilename(p);
         const favTitle = p.is_favorite ? "Remove from favorites" : "Mark as favorite";
 
-        return (
-            '<article class="card">' +
-            '<div class="image-box">' +
-            '<img src="' +
-            safeSrc +
-            '" alt="Prompt artwork: ' +
-            escapeHtml(shortAlt) +
-            '" loading="lazy">' +
-            '<div class="card-overlay">' +
-            '<button type="button" class="overlay-btn" title="View Details" aria-label="View prompt details" data-action="details" data-id="' +
-            p.id +
-            '"><i class="fas fa-expand-alt" aria-hidden="true"></i></button>' +
-            '<button type="button" class="overlay-btn" title="Copy Prompt" aria-label="Copy prompt text" data-action="copy" data-id="' +
-            p.id +
-            '"><i class="fas fa-copy" aria-hidden="true"></i></button>' +
-            '<a href="' +
-            safeSrc +
-            '" download="' +
-            downloadName +
-            '" class="overlay-btn" title="Download Original" aria-label="Download image"><i class="fas fa-download" aria-hidden="true"></i></a>' +
-            '<button type="button" class="overlay-btn" title="Edit Prompt" aria-label="Edit prompt" data-action="edit" data-id="' +
-            p.id +
-            '"><i class="fas fa-pen" aria-hidden="true"></i></button>' +
-            '<button type="button" class="overlay-btn danger" title="Delete Prompt" aria-label="Delete prompt entry" data-action="delete" data-id="' +
-            p.id +
-            '"><i class="fas fa-trash" aria-hidden="true"></i></button>' +
-            "</div>" +
-            '<div class="fav-form">' +
-            '<button type="button" class="fav-btn ' +
-            (p.is_favorite ? "is-fav" : "") +
-            '" title="' +
-            escapeHtml(favTitle) +
-            '" aria-label="Toggle favorite" aria-pressed="' +
-            (p.is_favorite ? "true" : "false") +
-            '" data-action="favorite" data-id="' +
-            p.id +
-            '"><i class="fas fa-heart" aria-hidden="true"></i></button>' +
-            "</div></div>" +
-            '<div class="card-content">' +
-            '<div class="card-meta-header">' +
-            '<span class="category-badge" dir="auto">' +
-            escapeHtml(p.category) +
-            "</span>" +
-            '<button type="button" class="btn-text-copy" title="Quick Copy" aria-label="Copy prompt" data-action="copy" data-id="' +
-            p.id +
-            '"><i class="fas fa-copy" aria-hidden="true"></i> Copy</button>' +
-            "</div>" +
-            '<p class="prompt-text" dir="auto" title="' +
-            escapeHtml(p.prompt_text) +
-            '">' +
-            escapeHtml(p.prompt_text) +
-            "</p>" +
-            '<div class="card-footer">' +
-            '<span class="timestamp"><i class="fas fa-clock" aria-hidden="true"></i> ' +
-            escapeHtml(dateOnly) +
-            "</span>" +
-            '<button type="button" class="card-view-link" data-action="details" data-id="' +
-            p.id +
-            '">Details <i class="fas fa-arrow-right" aria-hidden="true"></i></button>' +
-            "</div></div></article>"
+        const article = document.createElement("article");
+        article.className = "card";
+
+        const imageBox = document.createElement("div");
+        imageBox.className = "image-box";
+
+        const img = document.createElement("img");
+        img.src = safeSrc;
+        img.alt = "Prompt artwork: " + shortAlt;
+        img.loading = "lazy";
+        imageBox.appendChild(img);
+
+        const overlay = document.createElement("div");
+        overlay.className = "card-overlay";
+        overlay.appendChild(
+            createActionButton(
+                "overlay-btn",
+                "View Details",
+                "View prompt details",
+                "details",
+                p.id,
+                "fa-expand-alt",
+                ""
+            )
         );
+        overlay.appendChild(
+            createActionButton(
+                "overlay-btn",
+                "Copy Prompt",
+                "Copy prompt text",
+                "copy",
+                p.id,
+                "fa-copy",
+                ""
+            )
+        );
+        const downloadLink = document.createElement("a");
+        downloadLink.href = safeSrc;
+        downloadLink.setAttribute("download", downloadName);
+        downloadLink.className = "overlay-btn";
+        downloadLink.title = "Download Original";
+        downloadLink.setAttribute("aria-label", "Download image");
+        downloadLink.appendChild(createIcon("fa-download"));
+        overlay.appendChild(downloadLink);
+        overlay.appendChild(
+            createActionButton("overlay-btn", "Edit Prompt", "Edit prompt", "edit", p.id, "fa-pen", "")
+        );
+        overlay.appendChild(
+            createActionButton(
+                "overlay-btn danger",
+                "Delete Prompt",
+                "Delete prompt entry",
+                "delete",
+                p.id,
+                "fa-trash",
+                ""
+            )
+        );
+        imageBox.appendChild(overlay);
+
+        const favForm = document.createElement("div");
+        favForm.className = "fav-form";
+        const favBtn = createActionButton(
+            "fav-btn" + (p.is_favorite ? " is-fav" : ""),
+            favTitle,
+            "Toggle favorite",
+            "favorite",
+            p.id,
+            "fa-heart",
+            ""
+        );
+        favBtn.setAttribute("aria-pressed", p.is_favorite ? "true" : "false");
+        favForm.appendChild(favBtn);
+        imageBox.appendChild(favForm);
+        article.appendChild(imageBox);
+
+        const content = document.createElement("div");
+        content.className = "card-content";
+
+        const metaHeader = document.createElement("div");
+        metaHeader.className = "card-meta-header";
+        const badge = document.createElement("span");
+        badge.className = "category-badge";
+        badge.setAttribute("dir", "auto");
+        badge.textContent = p.category;
+        metaHeader.appendChild(badge);
+        metaHeader.appendChild(
+            createActionButton("btn-text-copy", "Quick Copy", "Copy prompt", "copy", p.id, "fa-copy", " Copy")
+        );
+        content.appendChild(metaHeader);
+
+        const promptText = document.createElement("p");
+        promptText.className = "prompt-text";
+        promptText.setAttribute("dir", "auto");
+        promptText.title = p.prompt_text;
+        promptText.textContent = p.prompt_text;
+        content.appendChild(promptText);
+
+        const cardFooter = document.createElement("div");
+        cardFooter.className = "card-footer";
+        const ts = document.createElement("span");
+        ts.className = "timestamp";
+        ts.append(createIcon("fa-clock"), document.createTextNode(" " + dateOnly));
+        cardFooter.appendChild(ts);
+        const detailsBtn = document.createElement("button");
+        detailsBtn.type = "button";
+        detailsBtn.className = "card-view-link";
+        detailsBtn.dataset.action = "details";
+        detailsBtn.dataset.id = String(p.id);
+        detailsBtn.append(document.createTextNode("Details "), createIcon("fa-arrow-right"));
+        cardFooter.appendChild(detailsBtn);
+        content.appendChild(cardFooter);
+
+        article.appendChild(content);
+        return article;
     }
 
     function renderGallery() {
@@ -378,15 +461,23 @@
             galleryGrid.hidden = true;
             emptyState.hidden = false;
             if (state.q) {
-                emptyStateText.innerHTML =
-                    'No results matching query "<strong dir="auto">' +
-                    escapeHtml(state.q) +
-                    '</strong>".';
+                const strong = document.createElement("strong");
+                strong.setAttribute("dir", "auto");
+                strong.textContent = state.q;
+                emptyStateText.replaceChildren(
+                    document.createTextNode('No results matching query "'),
+                    strong,
+                    document.createTextNode('".')
+                );
             } else if (state.selectedCat) {
-                emptyStateText.innerHTML =
-                    'No prompts found in category "<strong dir="auto">' +
-                    escapeHtml(state.selectedCat) +
-                    '</strong>" yet.';
+                const strong = document.createElement("strong");
+                strong.setAttribute("dir", "auto");
+                strong.textContent = state.selectedCat;
+                emptyStateText.replaceChildren(
+                    document.createTextNode('No prompts found in category "'),
+                    strong,
+                    document.createTextNode('" yet.')
+                );
             } else if (state.showFav) {
                 emptyStateText.textContent = "You have not favorited any prompts yet.";
             } else {
@@ -399,7 +490,11 @@
 
         emptyState.hidden = true;
         galleryGrid.hidden = false;
-        galleryGrid.innerHTML = filtered.map(renderCardHtml).join("");
+        const gridFragment = document.createDocumentFragment();
+        filtered.forEach(function (item) {
+            gridFragment.appendChild(createCardElement(item));
+        });
+        galleryGrid.replaceChildren(gridFragment);
     }
 
     function openDetailsModal(id, triggerEl) {

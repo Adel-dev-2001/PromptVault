@@ -58,7 +58,7 @@ KNOWN_PLACEHOLDER_SECRETS = {
     "secret",
 }
 # Update this date when templates/about.html changes.
-ABOUT_LASTMOD = "2026-12-16"
+ABOUT_LASTMOD = "2026-12-20"
 FORM_ENDPOINTS = frozenset({"index", "add", "edit"})
 PUBLIC_ENDPOINTS = frozenset({"robots_txt", "static"})
 

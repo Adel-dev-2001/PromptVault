@@ -54,7 +54,7 @@
                     <li>All mutating endpoints check signed <code>Flask-WTF</code> CSRF tokens.</li>
                     <li>Uploads are capped at 10 MB; Pillow verifies image format against extension and checks every frame against a 20-megapixel ceiling.</li>
                     <li>Category names are NFC-normalized and limited to 1-30 chars of Unicode letters, combining marks, digits, space, <code>-</code>, <code>_</code>, ZWNJ, and ZWJ; uploaded files live outside <code>static/</code> under <code>data/uploads/</code> and path resolution checks <code>os.path.commonpath</code>.</li>
-                    <li>Responses send <code>Content-Security-Policy</code> with <code>script-src 'self'</code> and <code>img-src 'self' data: blob:</code>, <code>Cache-Control: no-store</code> on HTML form pages, and HSTS over HTTPS.</li>
+                    <li>Responses send <code>Content-Security-Policy</code> with <code>script-src 'self'</code> and <code>img-src 'self' data: blob:</code> (allowing external stylesheets and fonts only from <code>fonts.googleapis.com</code>, <code>fonts.gstatic.com</code>, and <code>cdnjs.cloudflare.com</code>), <code>Cache-Control: no-store</code> on HTML form pages, <code>Cache-Control: private</code> on <code>/media/</code> when <code>APP_PASSWORD</code> is enabled, and HSTS over HTTPS.</li>
                 </ul>
             </section>
 
