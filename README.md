@@ -4,7 +4,7 @@
 
 PromptVault is a small Flask and SQLite web app for keeping generated images paired with the prompts, negative prompts, and settings used to produce them. Originally built by Adel Mohamed as a CS50x final project, it is meant as a single-user local tool and does not generate images, call external AI APIs, or manage multi-user accounts.
 
-Live demo: [Static browser demo (GitHub Pages)](https://adel-dev-2001.github.io/PromptVault/)
+Links: [Static browser demo (GitHub Pages)](https://adel-dev-2001.github.io/PromptVault/) | [Video walkthrough](https://youtu.be/-prDHVKBQtc)
 
 Note on the hosted demo: GitHub Pages serves only the static version in [index.html](index.html) and [static/js/demo.js](static/js/demo.js), which saves items in browser `localStorage` under `promptvault_vault_items` (clearing legacy `promptvault_items_v1`) with no backend. Everything below describes the Flask server in [app.py](app.py).
 
