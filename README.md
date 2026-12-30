@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Adel-dev-2001/PromptVault/actions/workflows/ci.yml/badge.svg)](https://github.com/Adel-dev-2001/PromptVault/actions/workflows/ci.yml)
 
-PromptVault is a small Flask and SQLite web app for keeping generated images paired with the prompts, negative prompts, and settings used to produce them. Originally built by Adel Mohamed as a CS50x final project, it is meant as a single-user local tool and does not generate images, call external AI APIs, or manage multi-user accounts.
+PromptVault is a small Flask and SQLite web app for keeping generated images paired with the prompts used to produce them.
 
 Links: [Static browser demo (GitHub Pages)](https://adel-dev-2001.github.io/PromptVault/) | [Video walkthrough](https://youtu.be/-prDHVKBQtc)
 
